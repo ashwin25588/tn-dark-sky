@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TN Dark Sky</title>
+
+  <!-- Google Fonts: Editorial Serif + Retro Pixel + Crisp Monospace -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@600;700;800&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (typeof tailwind !== 'undefined') {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              serif: ['"Instrument Serif"', 'Georgia', 'serif'],
+              pixel: ['Silkscreen', 'monospace'],
+              vt: ['VT323', 'monospace'],
+              mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+            },
+            colors: {
+              twilight: {
+                950: '#0d0b14',
+                900: '#100e17',
+                800: '#171422',
+                700: '#221d33',
+                600: '#312a47',
+              },
+              lantern: {
+                400: '#ffc857',
+                500: '#f5b041',
+                600: '#ff9f43',
+              },
+              parchment: {
+                100: '#f3efe0',
+                200: '#e6ddc5',
+                300: '#d5c7a3',
+                ink: '#241d17',
+              },
+            },
+          },
+        },
+      };
+    }
+  </script>
+
+  <!-- Chart.js CDN (Free, no key) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      --bg-deep: #100e17;
+      --bg-panel: #171422;
+      --bg-card: #1d182b;
+      --border-pixel: #3b3252;
+      --border-subtle: #2d2540;
+      --text-main: #f3efe0;
+      --text-muted: rgba(213, 199, 163, 0.72);
+      --amber: #f5b041;
+      --shadow-hard: #07050b;
+      --input-bg: #0d0b14;
+      --chart-bg: rgba(13, 11, 20, 0.85);
+      --grid-line: rgba(255, 255, 255, 0.02);
+    }
+
+    html:not(.dark) {
+      --bg-deep: #f4ecda;
+      --bg-panel: #ece1c9;
+      --bg-card: #faf5e8;
+      --border-pixel: #3a2e22;
+      --border-subtle: #cbb994;
+      --text-main: #241d17;
+      --text-muted: #5c4b39;
+      --amber: #c97818;
+      --shadow-hard: #241d17;
+      --input-bg: #fffaf0;
+      --chart-bg: #fffaf0;
+      --grid-line: rgba(36, 29, 23, 0.045);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background-color: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'VT323', monospace;
+      overflow-x: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
+      background-image:
+        radial-gradient(circle at 18% 12%, rgba(245, 176, 65, 0.08) 0%, transparent 38%),
+        radial-gradient(circle at 82% 88%, rgba(86, 207, 225, 0.06) 0%, transparent 40%),
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px, 24px 24px;
+    }
+
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 60;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.07) 0px,
+        rgba(0, 0, 0, 0.07) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      opacity: 0.35;
+    }
+    html:not(.dark) .scanlines { opacity: 0.08; }
+
+    .pixel-box {
+      background: var(--bg-card);
+      border: 2px solid var(--border-pixel);
+      box-shadow: 4px 4px 0px var(--shadow-hard);
+    }
+
+    .pixel-btn {
+      font-family: 'Silkscreen', monospace;
+      border: 2px solid #07050b;
+      box-shadow: 3px 3px 0px #07050b;
+      transition: transform 0.1s steps(2), box-shadow 0.1s steps(2);
+    }
+    .pixel-btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0px #07050b; }
+    .pixel-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0px #07050b; }
+
+    .parchment-note {
+      background: #f3efe0;
+      color: #241d17;
+      border: 2px solid #241d17;
+      box-shadow: 5px 5px 0px rgba(7, 5, 11, 0.45);
+      position: relative;
+      transition: transform 0.2s ease;
+    }
+    .parchment-note::before {
+      content: "";
+      position: absolute;
+      top: -9px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-1.5deg);
+      width: 58px;
+      height: 16px;
+      background: rgba(245, 176, 65, 0.55);
+      border: 1px solid rgba(36, 29, 23, 0.25);
+    }
+    .tilt-left { transform: rotate(-1.2deg); }
+    .tilt-mid { transform: rotate(0.4deg); }
+    .tilt-right { transform: rotate(1.1deg); }
+    .parchment-note:hover { transform: rotate(0deg) translateY(-2px); }
+
+    .telemetry-num {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #pixelHeroCanvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .roster-item {
+      border: 2px solid transparent;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .roster-item:hover {
+      background: rgba(245, 176, 65, 0.1);
+      border-color: var(--border-pixel);
+    }
+    .roster-item.active {
+      background: linear-gradient(90deg, rgba(245, 176, 65, 0.2) 0%, rgba(245, 176, 65, 0.04) 100%);
+      border-color: #f5b041;
+      box-shadow: inset 3px 0 0 #f5b041;
+    }
+
+    /* Light-mode surface overrides */
+    html:not(.dark) aside {
+      background-color: var(--bg-panel) !important;
+      border-color: var(--border-pixel) !important;
+    }
+    html:not(.dark) #citySearch {
+      background-color: var(--input-bg) !important;
+      color: var(--text-main) !important;
+      border-color: var(--border-pixel) !important;
+    }
+    html:not(.dark) .text-parchment-100 { color: #241d17 !important; }
+    html:not(.dark) .text-parchment-300\/70,
+    html:not(.dark) .text-parchment-300\/75,
+    html:not(.dark) .text-parchment-300\/60 { color: #5c4b39 !important; }
+    html:not(.dark) .bg-twilight-950\/80 { background-color: var(--chart-bg) !important; }
+    html:not(.dark) .bg-twilight-800\/90 { background-color: #efe5cf !important; }
+    html:not(.dark) #statCloud { color: #0e7490 !important; }
+    html:not(.dark) #statHumidity { color: #b45309 !important; }
+    html:not(.dark) #statVisibility { color: #047857 !important; }
+    html:not(.dark) #statWind { color: #be123c !important; }
+    html:not(.dark) #heroCityTitle,
+    html:not(.dark) #heroCityMeta,
+    html:not(.dark) #heroScoreValue,
+    html:not(.dark) #heroScoreLabel { color: #f3efe0 !important; }
+
+    /* Ensure inactive buttons stay legible in light & dark modes */
+    .btn-inactive {
+      background-color: #221d33;
+      color: #f3efe0;
+    }
+    html:not(.dark) .btn-inactive {
+      background-color: #dfd1b4;
+      color: #241d17;
+    }
+
+    #locationToast { transition: opacity 0.25s ease, transform 0.25s ease; }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-lantern-500/30">
+  <div class="scanlines"></div>
+
+  <!-- Toast Notification -->
+  <div id="locationToast" role="status" aria-live="polite" class="fixed bottom-4 right-4 z-50 pointer-events-none opacity-0 translate-y-3 pixel-box px-3.5 py-2 flex items-center gap-2 font-vt text-lg">
+    <span class="w-2 h-2 bg-lantern-400 inline-block"></span>
+    <span id="locationToastText">Ready</span>
+  </div>
+
+  <!-- Guildhall-Style Split Workspace -->
+  <div class="relative z-10 min-h-screen flex flex-col lg:flex-row">
+
+    <!-- LEFT SIDEBAR: OBSERVATORY ROSTER -->
+    <aside class="w-full lg:w-80 xl:w-96 shrink-0 bg-twilight-800 border-b-2 lg:border-b-0 lg:border-r-2 border-[#3b3252] flex flex-col lg:h-screen lg:sticky lg:top-0">
+      <div class="p-4 border-b-2 border-[#2d2540] flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 bg-lantern-500 border-2 border-[#07050b] flex items-center justify-center font-pixel text-xs text-twilight-950">★</div>
+          <div>
+            <h1 class="font-pixel text-xs text-parchment-100 leading-tight">TN DARK SKY</h1>
+          </div>
+        </div>
+        <button id="mobileRosterToggle" type="button" class="lg:hidden pixel-btn btn-inactive text-[9px] px-2.5 py-1.5 cursor-pointer">
+          CITIES
+        </button>
+      </div>
+
+      <div id="sidebarBody" class="flex-1 flex flex-col min-h-0">
+        <!-- Search & Geolocation -->
+        <div class="p-3 space-y-2.5 border-b-2 border-[#2d2540]">
+          <input
+            id="citySearch"
+            type="text"
+            placeholder="Search Tamil Nadu city..."
+            class="w-full px-3 py-2 bg-twilight-950 border-2 border-[#3b3252] text-parchment-100 font-vt text-lg focus:outline-none focus:border-lantern-400"
+          />
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-filter="All" class="filter-pill pixel-btn text-[8px] px-2 py-1 bg-lantern-500 text-twilight-950 cursor-pointer">ALL</button>
+            <button type="button" data-filter="Hill Station" class="filter-pill pixel-btn btn-inactive text-[8px] px-2 py-1 cursor-pointer">HILLS</button>
+            <button type="button" data-filter="Coast" class="filter-pill pixel-btn btn-inactive text-[8px] px-2 py-1 cursor-pointer">COAST</button>
+            <button type="button" data-filter="Plains" class="filter-pill pixel-btn btn-inactive text-[8px] px-2 py-1 cursor-pointer">PLAINS</button>
+          </div>
+          <button id="useLocationBtn" type="button" class="w-full pixel-btn btn-inactive text-[9px] py-1.5 cursor-pointer">
+            ◎ USE MY LOCATION
+          </button>
+        </div>
+
+        <!-- Scrollable City Roster -->
+        <div id="cityRoster" class="flex-1 overflow-y-auto p-2 space-y-1 max-h-64 lg:max-h-none"></div>
+      </div>
+    </aside>
+
+    <!-- RIGHT MAIN STAGE -->
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6 max-w-6xl mx-auto w-full">
+
+      <!-- TOP BAR: TABS + LOCATION + THEME SWITCHER -->
+      <header class="pixel-box px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <nav class="flex items-center gap-2" aria-label="Primary Navigation">
+          <button id="tabBtnObservatory" type="button" data-tab="observatory" class="tab-btn pixel-btn text-[10px] px-3 py-2 bg-lantern-500 text-twilight-950 cursor-pointer">
+            OBSERVATORY
+          </button>
+          <button id="tabBtnEvents" type="button" data-tab="events" class="tab-btn pixel-btn btn-inactive text-[10px] px-3 py-2 cursor-pointer">
+            EVENTS
+          </button>
+        </nav>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="locationBadge" class="font-vt text-base sm:text-lg px-2.5 py-1 border-2 border-[#3b3252] bg-twilight-950/70 text-parchment-100 hidden sm:inline-flex items-center gap-1.5">
+            <span class="w-2 h-2 bg-emerald-400 inline-block"></span>
+            <span id="locationBadgeText">Default: Kodaikanal</span>
+          </span>
+        </div>
+      </header>
+
+      <!-- TAB 1: OBSERVATORY -->
+      <div id="viewObservatory" class="space-y-6">
+
+        <!-- API Fallback Notice -->
+        <div id="apiBanner" class="hidden pixel-box border-amber-500 px-4 py-2 text-lg flex items-center gap-3">
+          <span class="font-pixel text-[9px] px-2 py-0.5 bg-amber-500 text-twilight-950">OFFLINE</span>
+          <span>Live Open-Meteo API unavailable. Showing estimated clear-sky telemetry.</span>
+        </div>
+
+        <!-- 1. HERO PIXEL-ART CANVAS + TELEMETRY STRIP -->
+        <section class="pixel-box overflow-hidden">
+          <div class="relative w-full h-56 sm:h-64 bg-[#0c0918] overflow-hidden">
+            <canvas id="pixelHeroCanvas" width="320" height="120" class="w-full h-full object-cover block"></canvas>
+            <!-- Overlay Info -->
+            <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent flex items-end justify-between p-4 sm:p-6 gap-4">
+              <div>
+                <p id="heroCityMeta" class="font-pixel text-[9px] uppercase tracking-wider text-lantern-400">Dindigul · Hill Station · 2133m</p>
+                <h2 id="heroCityTitle" class="font-serif text-4xl sm:text-5xl text-parchment-100 leading-none mt-1">Kodaikanal</h2>
+              </div>
+              <div class="text-right shrink-0 bg-black/55 border-2 border-lantern-500 px-3 py-2">
+                <div id="heroScoreLabel" class="font-pixel text-[8px] text-lantern-400">SKY SCORE</div>
+                <div id="heroScoreValue" class="telemetry-num text-3xl sm:text-4xl text-parchment-100 leading-none mt-0.5">--</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Crisp Monospace Telemetry Strip -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 divide-y-2 sm:divide-y-0 sm:divide-x-2 divide-[#2d2540] bg-twilight-800/90">
+            <div class="p-3.5 sm:px-5">
+              <div class="font-pixel text-[9px] text-parchment-300/70 uppercase">Cloud Cover</div>
+              <div class="flex items-baseline justify-between gap-2 mt-1.5">
+                <span id="statCloud" class="telemetry-num text-xl sm:text-2xl text-cyan-300">--%</span>
+                <span id="statCloudLayers" class="font-vt text-base text-parchment-300/70">L:-- M:-- H:--</span>
+              </div>
+            </div>
+            <div class="p-3.5 sm:px-5">
+              <div class="font-pixel text-[9px] text-parchment-300/70 uppercase">Humidity</div>
+              <div class="flex items-baseline justify-between gap-2 mt-1.5">
+                <span id="statHumidity" class="telemetry-num text-xl sm:text-2xl text-lantern-400">--%</span>
+                <span id="statDewNote" class="font-vt text-base text-parchment-300/70">Haze check</span>
+              </div>
+            </div>
+            <div class="p-3.5 sm:px-5">
+              <div class="font-pixel text-[9px] text-parchment-300/70 uppercase">Visibility</div>
+              <div class="flex items-baseline justify-between gap-2 mt-1.5">
+                <span id="statVisibility" class="telemetry-num text-xl sm:text-2xl text-emerald-300">-- km</span>
+                <span id="statTemp" class="font-vt text-base text-parchment-300/70">--°C</span>
+              </div>
+            </div>
+            <div class="p-3.5 sm:px-5">
+              <div class="font-pixel text-[9px] text-parchment-300/70 uppercase">Wind Speed</div>
+              <div class="flex items-baseline justify-between gap-2 mt-1.5">
+                <span id="statWind" class="telemetry-num text-xl sm:text-2xl text-rose-300">-- km/h</span>
+                <span id="statTripod" class="font-vt text-base text-parchment-300/70">Tripod</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. TAPED PARCHMENT NOTE CARDS -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-5 pt-2 px-1">
+          <article class="parchment-note tilt-left p-5">
+            <div class="font-pixel text-[9px] text-[#6e5a44] uppercase border-b border-dashed border-[#241d17]/30 pb-1.5">01 · Moon Phase</div>
+            <div class="flex items-center justify-between mt-3">
+              <h3 id="moonPhaseName" class="font-serif text-2xl text-[#1a1410]">Waxing Gibbous</h3>
+              <span id="moonEmoji" class="text-3xl">🌔</span>
+            </div>
+            <p class="font-vt text-lg text-[#3d3124] mt-1">Illumination: <strong id="moonIllum" class="telemetry-num text-sm">--%</strong></p>
+          </article>
+
+          <article class="parchment-note tilt-mid p-5">
+            <div class="font-pixel text-[9px] text-[#6e5a44] uppercase border-b border-dashed border-[#241d17]/30 pb-1.5">02 · Dark-Sky Rating</div>
+            <div class="flex items-baseline justify-between mt-3">
+              <h3 id="bortleTitle" class="font-serif text-2xl text-[#1a1410]">Bortle Class 3</h3>
+              <span id="bortleBadge" class="font-pixel text-[9px] px-2 py-0.5 bg-[#241d17] text-[#ffc857]">RURAL</span>
+            </div>
+            <p id="bortleDesc" class="font-vt text-lg text-[#3d3124] mt-1">Milky Way shows clear structure overhead.</p>
+          </article>
+
+          <article class="parchment-note tilt-right p-5">
+            <div class="font-pixel text-[9px] text-[#6e5a44] uppercase border-b border-dashed border-[#241d17]/30 pb-1.5">03 · Astro Window</div>
+            <h3 id="astroWindowTitle" class="font-serif text-2xl text-[#1a1410] mt-3">7:15 PM – 5:20 AM</h3>
+            <p id="astroSunTimes" class="font-vt text-lg text-[#3d3124] mt-1">Sunset: -- · Sunrise: --</p>
+          </article>
+        </section>
+
+        <!-- 3. 24-HOUR FORECAST CHART -->
+        <section class="pixel-box p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-pixel text-[10px] text-lantern-400 uppercase">24-Hour Sky Forecast</h3>
+              <p class="font-vt text-lg text-parchment-300/70">Cloud cover (%) and relative humidity (%) via Open-Meteo</p>
+            </div>
+            <span id="forecastUpdated" class="telemetry-num text-xs text-parchment-300/70">Live</span>
+          </div>
+          <div class="relative w-full h-64 sm:h-72 bg-twilight-950/80 border-2 border-[#2d2540] p-2 sm:p-3">
+            <canvas id="retroForecastChart"></canvas>
+          </div>
+        </section>
+      </div>
+
+      <!-- TAB 2: UPCOMING CELESTIAL EVENTS -->
+      <section id="viewEvents" class="hidden space-y-6">
+        <div class="pixel-box p-4 sm:p-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <span class="font-pixel text-[9px] uppercase tracking-wider text-lantern-400">Tamil Nadu Sky Calendar</span>
+            <h2 class="font-serif text-3xl sm:text-5xl text-parchment-100 leading-none mt-1">
+              Upcoming Celestial <span class="italic text-lantern-400">Events</span>
+            </h2>
+            <p class="font-vt text-lg sm:text-xl text-parchment-300/75 mt-1">
+              Meteor showers, eclipses, planetary oppositions &amp; full moons (IST).
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-evfilter="ALL" class="ev-filter-pill pixel-btn text-[9px] px-2.5 py-1.5 bg-lantern-500 text-twilight-950 cursor-pointer">ALL</button>
+            <button type="button" data-evfilter="METEOR SHOWER" class="ev-filter-pill pixel-btn btn-inactive text-[9px] px-2.5 py-1.5 cursor-pointer">METEORS</button>
+            <button type="button" data-evfilter="ECLIPSE" class="ev-filter-pill pixel-btn btn-inactive text-[9px] px-2.5 py-1.5 cursor-pointer">ECLIPSES</button>
+            <button type="button" data-evfilter="PLANET" class="ev-filter-pill pixel-btn btn-inactive text-[9px] px-2.5 py-1.5 cursor-pointer">PLANETS</button>
+            <button type="button" data-evfilter="MOON" class="ev-filter-pill pixel-btn btn-inactive text-[9px] px-2.5 py-1.5 cursor-pointer">MOON</button>
+          </div>
+        </div>
+        <div id="eventsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 px-1"></div>
+      </section>
+
+      <!-- Clean Footer -->
+      <footer class="flex flex-col sm:flex-row items-center justify-between gap-2 pt-3 pb-6 text-base text-parchment-300/60 border-t-2 border-[#2d2540]">
+        <span>TN Dark Sky Observatory</span>
+        <span>Data: <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" class="text-lantern-400 underline">Open-Meteo</a></span>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. TAMIL NADU LOCATIONS
+    // =========================================================================
+    const TN_LOCATIONS = [
+      { name: "Kodaikanal", district: "Dindigul", type: "Hill Station", lat: 10.2381, lon: 77.4892, elev: 2133, bortle: 3 },
+      { name: "Valparai", district: "Coimbatore", type: "Hill Station", lat: 10.3270, lon: 76.9554, elev: 1193, bortle: 2 },
+      { name: "Dhanushkodi", district: "Ramanathapuram", type: "Coast", lat: 9.1794, lon: 79.4183, elev: 2, bortle: 2 },
+      { name: "Kavalur", district: "Tirupattur", type: "Hill Station", lat: 12.5767, lon: 78.8261, elev: 725, bortle: 3 },
+      { name: "Kolli Hills", district: "Namakkal", type: "Hill Station", lat: 11.2485, lon: 78.3387, elev: 1300, bortle: 3 },
+      { name: "Rameswaram", district: "Ramanathapuram", type: "Coast", lat: 9.2876, lon: 79.3129, elev: 10, bortle: 3 },
+      { name: "Ooty", district: "Nilgiris", type: "Hill Station", lat: 11.4102, lon: 76.6950, elev: 2240, bortle: 4 },
+      { name: "Yercaud", district: "Salem", type: "Hill Station", lat: 11.7753, lon: 78.2093, elev: 1515, bortle: 4 },
+      { name: "Coonoor", district: "Nilgiris", type: "Hill Station", lat: 11.3530, lon: 76.7959, elev: 1850, bortle: 4 },
+      { name: "Yelagiri", district: "Tirupattur", type: "Hill Station", lat: 12.5790, lon: 78.6426, elev: 1110, bortle: 4 },
+      { name: "Kanyakumari", district: "Kanyakumari", type: "Coast", lat: 8.0883, lon: 77.5385, elev: 30, bortle: 4 },
+      { name: "Mahabalipuram", district: "Chengalpattu", type: "Coast", lat: 12.6208, lon: 80.1945, elev: 12, bortle: 5 },
+      { name: "Thanjavur", district: "Thanjavur", type: "Plains", lat: 10.7870, lon: 79.1378, elev: 59, bortle: 5 },
+      { name: "Dindigul", district: "Dindigul", type: "Plains", lat: 10.3673, lon: 77.9803, elev: 268, bortle: 5 },
+      { name: "Nagercoil", district: "Kanyakumari", type: "Plains", lat: 8.1833, lon: 77.4119, elev: 40, bortle: 5 },
+      { name: "Nagapattinam", district: "Nagapattinam", type: "Coast", lat: 10.7672, lon: 79.8449, elev: 5, bortle: 5 },
+      { name: "Vellore", district: "Vellore", type: "Plains", lat: 12.9165, lon: 79.1325, elev: 216, bortle: 6 },
+      { name: "Tiruchirappalli", district: "Trichy", type: "Plains", lat: 10.7905, lon: 78.7047, elev: 85, bortle: 6 },
+      { name: "Salem", district: "Salem", type: "Plains", lat: 11.6643, lon: 78.1460, elev: 278, bortle: 6 },
+      { name: "Tirunelveli", district: "Tirunelveli", type: "Plains", lat: 8.7139, lon: 77.7567, elev: 47, bortle: 6 },
+      { name: "Thoothukudi", district: "Thoothukudi", type: "Coast", lat: 8.7642, lon: 78.1348, elev: 4, bortle: 6 },
+      { name: "Erode", district: "Erode", type: "Plains", lat: 11.3410, lon: 77.7172, elev: 183, bortle: 6 },
+      { name: "Coimbatore", district: "Coimbatore", type: "Plains", lat: 11.0168, lon: 76.9558, elev: 411, bortle: 7 },
+      { name: "Madurai", district: "Madurai", type: "Plains", lat: 9.9252, lon: 78.1198, elev: 134, bortle: 7 },
+      { name: "Chennai", district: "Chennai", type: "Coast", lat: 13.0827, lon: 80.2707, elev: 6, bortle: 8 }
+    ];
+
+    const BORTLE_INFO = {
+      2: { label: "DARK", desc: "True dark site; Milky Way casts faint shadows." },
+      3: { label: "RURAL", desc: "Milky Way shows rich structure overhead." },
+      4: { label: "TRANSITION", desc: "Good dark sky with mild horizon glow." },
+      5: { label: "SUBURBAN", desc: "Milky Way faint near zenith; bright clusters pop." },
+      6: { label: "BRIGHT SUB", desc: "Best for Moon, planets, and bright stars." },
+      7: { label: "URBAN", desc: "Strong skyglow; focus on planetary viewing." },
+      8: { label: "CITY SKY", desc: "High light pollution; ideal for lunar craters." }
+    };
+
+    const UPCOMING_EVENTS = [
+      { name: "Cold Full Moon", category: "MOON", date: "2026-12-24", peakTime: "06:58 AM IST", direction: "West-NW", visibility: "Excellent", desc: "Final full moon of 2026 rising brightly at dusk; ideal for binoculars." },
+      { name: "Quadrantids Shower", category: "METEOR SHOWER", date: "2027-01-04", peakTime: "02:30–05:30 AM", direction: "Northeast", visibility: "Very Good", desc: "Sharp annual peak with 80–120 blue fireballs per hour under dark skies." },
+      { name: "Wolf Full Moon", category: "MOON", date: "2027-01-22", peakTime: "05:47 PM IST", direction: "East", visibility: "Excellent", desc: "Crisp winter full moon lighting up the eastern horizon shortly after sunset." },
+      { name: "Jupiter at Opposition", category: "PLANET", date: "2027-02-11", peakTime: "11:00 PM–02:00 AM", direction: "Overhead", visibility: "Excellent", desc: "Jupiter at its closest & brightest of 2027; cloud bands shine clearly." },
+      { name: "Penumbral Lunar Eclipse", category: "ECLIPSE", date: "2027-02-20", peakTime: "04:42 AM IST", direction: "West-SW", visibility: "Subtle", desc: "Subtle shading across the full moon's disc before dawn." },
+      { name: "Lyrids Meteor Shower", category: "METEOR SHOWER", date: "2027-04-22", peakTime: "01:00–04:30 AM", direction: "East-NE", visibility: "Good", desc: "Fast, bright spring meteors producing luminous trails near Vega." },
+      { name: "Eta Aquariids Shower", category: "METEOR SHOWER", date: "2027-05-06", peakTime: "03:00–05:15 AM", direction: "East-SE", visibility: "Very Good", desc: "Halley's Comet debris peaking favorably in southern India before dawn." },
+      { name: "Solar Eclipse (Partial)", category: "ECLIPSE", date: "2027-08-02", peakTime: "03:35 PM IST", direction: "West", visibility: "Partial TN", desc: "Historic eclipse visible as partial across Tamil Nadu. Use solar filters." },
+      { name: "Perseids Meteor Shower", category: "METEOR SHOWER", date: "2027-08-13", peakTime: "01:30–04:45 AM", direction: "Northeast", visibility: "Excellent", desc: "Rich annual meteor shower with colorful streaks across dark ridges." },
+      { name: "Saturn at Opposition", category: "PLANET", date: "2027-10-18", peakTime: "10:30 PM–01:30 AM", direction: "Overhead", visibility: "Excellent", desc: "Ringed planet shines at peak brightness all night long." },
+      { name: "Geminids Meteor Shower", category: "METEOR SHOWER", date: "2027-12-14", peakTime: "11:00 PM–04:30 AM", direction: "Overhead", visibility: "Prime Peak", desc: "King of meteor showers: 120+ slow, multicolored meteors per hour." }
+    ];
+
+    // =========================================================================
+    // 2. STATE, COOKIES & GEOLOCATION
+    // =========================================================================
+    const COOKIE_CITY = "tn_dark_sky_city";
+
+    let selectedCity = TN_LOCATIONS[0];
+    let activeFilter = "All";
+    let activeEventFilter = "ALL";
+    let searchQuery = "";
+    let forecastChart = null;
+    let countdownInterval = null;
+    let sceneState = { cloudPct: 20, moonIllum: 50, cityType: "Hill Station" };
+
+    function setCookie(name, value, days = 30) {
+      const expires = new Date(Date.now() + days * 86400000).toUTCString();
+      document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=/; SameSite=Lax`;
+    }
+    function getCookie(name) {
+      const m = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
+      return m ? decodeURIComponent(m[1]) : null;
+    }
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371, rad = d => d * Math.PI / 180;
+      const dLat = rad(lat2 - lat1), dLon = rad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+    function findNearestCity(lat, lon) {
+      let best = TN_LOCATIONS[0], min = Infinity;
+      for (const c of TN_LOCATIONS) {
+        const d = haversineKm(lat, lon, c.lat, c.lon);
+        if (d < min) { min = d; best = c; }
+      }
+      return best;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("locationToast");
+      document.getElementById("locationToastText").textContent = msg;
+      el.classList.remove("opacity-0", "translate-y-3");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("opacity-0", "translate-y-3"), 3200);
+    }
+
+    function updateLocationBadge(label) {
+      const badge = document.getElementById("locationBadge");
+      const text = document.getElementById("locationBadgeText");
+      if (badge && text) { text.textContent = label; badge.classList.remove("hidden"); }
+    }
+
+    // =========================================================================
+    // 3. ASTRONOMY MATH & SCORING
+    // =========================================================================
+    function getMoonPhase() {
+      const knownNew = new Date("2000-01-06T18:14:00Z").getTime();
+      const synodic = 29.53058867 * 86400000;
+      const phase = (((Date.now() - knownNew) % synodic) + synodic) % synodic / synodic;
+      const illum = Math.round(((1 - Math.cos(phase * 2 * Math.PI)) / 2) * 100);
+      let name = "New Moon", emoji = "🌑";
+      if (phase < 0.06 || phase > 0.94) { name = "New Moon"; emoji = "🌑"; }
+      else if (phase < 0.22) { name = "Waxing Crescent"; emoji = "🌒"; }
+      else if (phase < 0.28) { name = "First Quarter"; emoji = "🌓"; }
+      else if (phase < 0.44) { name = "Waxing Gibbous"; emoji = "🌔"; }
+      else if (phase < 0.56) { name = "Full Moon"; emoji = "🌕"; }
+      else if (phase < 0.72) { name = "Waning Gibbous"; emoji = "🌖"; }
+      else if (phase < 0.78) { name = "Last Quarter"; emoji = "🌗"; }
+      else { name = "Waning Crescent"; emoji = "🌘"; }
+      return { name, emoji, illum };
+    }
+
+    function computeScore(cloud, humidity, bortle, moonIllum) {
+      let s = 100;
+      s -= cloud * 0.55;
+      s -= Math.max(0, humidity - 40) * 0.3;
+      s -= (bortle - 1) * 4.5;
+      s -= moonIllum * 0.14;
+      return Math.max(5, Math.min(99, Math.round(s)));
+    }
+
+    // =========================================================================
+    // 4. ANIMATED PIXEL-ART HERO CANVAS
+    // =========================================================================
+    const stars = Array.from({ length: 42 }, () => ({
+      x: Math.floor(Math.random() * 320),
+      y: Math.floor(Math.random() * 68),
+      speed: 0.002 + Math.random() * 0.004,
+      offset: Math.random() * 10
+    }));
+    let cloudOffset = 0;
+
+    function initPixelScene() {
+      const canvas = document.getElementById("pixelHeroCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+
+      function draw(t) {
+        const W = canvas.width, H = canvas.height;
+        const isLight = !document.documentElement.classList.contains("dark");
+        const bands = isLight
+          ? ["#1b2845", "#273a63", "#364f82", "#476094", "#5c709c"]
+          : ["#0a0714", "#110d24", "#191233", "#241942", "#31214d"];
+        bands.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, i * 20, W, 21); });
+
+        // Twinkling Stars
+        stars.forEach(st => {
+          const alpha = 0.4 + 0.6 * Math.abs(Math.sin(t * st.speed + st.offset));
+          ctx.fillStyle = `rgba(255,244,214,${alpha.toFixed(2)})`;
+          ctx.fillRect(st.x, st.y, 2, 2);
+        });
+
+        // Pixel Moon
+        ctx.fillStyle = "#ffe6a7";
+        ctx.fillRect(256, 16, 18, 18);
+        ctx.fillRect(258, 14, 14, 22);
+        ctx.fillRect(254, 18, 22, 14);
+        ctx.fillStyle = "#d9c282";
+        ctx.fillRect(262, 20, 4, 4);
+        ctx.fillRect(268, 26, 3, 3);
+
+        // Drifting clouds proportional to cloudPct
+        cloudOffset = (cloudOffset + 0.08) % (W + 60);
+        const cloudCount = Math.min(6, Math.ceil(sceneState.cloudPct / 18));
+        ctx.fillStyle = "rgba(180,190,220,0.28)";
+        for (let i = 0; i < cloudCount; i++) {
+          const cx = Math.floor(((i * 68 + cloudOffset) % (W + 60)) - 40);
+          const cy = 24 + (i % 3) * 14;
+          ctx.fillRect(cx, cy, 34, 6);
+          ctx.fillRect(cx + 6, cy - 4, 20, 4);
+        }
+
+        // Foreground silhouette
+        ctx.fillStyle = "#0e0a16";
+        ctx.fillRect(0, 92, W, 30);
+        if (sceneState.cityType === "Hill Station") {
+          for (let x = 0; x < W; x += 2) {
+            const h = Math.round(14 + Math.sin(x * 0.04) * 10 + Math.cos(x * 0.09) * 5);
+            ctx.fillRect(x, 92 - h, 2, h);
+          }
+        } else if (sceneState.cityType === "Coast") {
+          ctx.fillStyle = "#15253d";
+          ctx.fillRect(0, 96, W, 24);
+          // Lighthouse
+          ctx.fillStyle = "#2b2438";
+          ctx.fillRect(92, 52, 10, 40);
+          ctx.fillStyle = "#ffc857";
+          ctx.fillRect(94, 54, 6, 5);
+        } else {
+          // Temple gopuram silhouette
+          ctx.fillStyle = "#181124";
+          ctx.fillRect(96, 60, 26, 32);
+          ctx.fillRect(100, 50, 18, 10);
+          ctx.fillRect(104, 42, 10, 8);
+          ctx.fillStyle = "#f5b041";
+          ctx.fillRect(108, 78, 3, 6);
+        }
+
+        requestAnimationFrame(draw);
+      }
+      requestAnimationFrame(draw);
+    }
+
+    // =========================================================================
+    // 5. ROSTER, EVENTS & LIVE OPEN-METEO FETCH
+    // =========================================================================
+    function renderRoster() {
+      const container = document.getElementById("cityRoster");
+      if (!container) return;
+      const filtered = TN_LOCATIONS.filter(c => {
+        const matchType = activeFilter === "All" || c.type === activeFilter;
+        const matchText = !searchQuery || c.name.toLowerCase().includes(searchQuery) || c.district.toLowerCase().includes(searchQuery);
+        return matchType && matchText;
+      });
+      container.innerHTML = filtered.map(c => {
+        const isActive = c.name === selectedCity.name;
+        const icon = c.type === "Hill Station" ? "▲" : c.type === "Coast" ? "≈" : "◆";
+        return `
+          <button type="button" data-city="${c.name}" class="roster-item ${isActive ? "active" : ""} w-full text-left px-3 py-2 flex items-center justify-between gap-2 cursor-pointer">
+            <div class="min-w-0">
+              <div class="font-pixel text-[10px] text-parchment-100 truncate">${icon} ${c.name}</div>
+              <div class="font-vt text-base text-parchment-300/70 leading-none mt-0.5">${c.district} · ${c.type}</div>
+            </div>
+            <span class="font-pixel text-[8px] px-1.5 py-0.5 bg-twilight-950/70 text-lantern-400 border border-[#3b3252] shrink-0">B${c.bortle}</span>
+          </button>
+        `;
+      }).join("") || `<p class="p-4 text-center font-vt text-lg text-parchment-300/70">No cities matched.</p>`;
+
+      container.querySelectorAll("button[data-city]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const found = TN_LOCATIONS.find(c => c.name === btn.dataset.city);
+          if (found) selectCity(found, true);
+        });
+      });
+    }
+
+    function renderForecastChart(labels, clouds, humidities) {
+      const ctx = document.getElementById("retroForecastChart").getContext("2d");
+      const isDark = document.documentElement.classList.contains("dark");
+      const tickColor = isDark ? "#d5c7a3" : "#3a2e22";
+      if (forecastChart) forecastChart.destroy();
+      forecastChart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: "Cloud Cover (%)",
+              data: clouds,
+              borderColor: "#67e8f9",
+              backgroundColor: "rgba(103, 232, 249, 0.14)",
+              borderWidth: 2,
+              pointRadius: 2,
+              tension: 0.25,
+              fill: true
+            },
+            {
+              label: "Humidity (%)",
+              data: humidities,
+              borderColor: "#f5b041",
+              backgroundColor: "rgba(245, 176, 65, 0.08)",
+              borderWidth: 2,
+              borderDash: [4, 4],
+              pointRadius: 2,
+              tension: 0.25,
+              fill: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: {
+              labels: { color: tickColor, font: { family: "'JetBrains Mono', monospace", size: 11 } }
+            },
+            tooltip: {
+              backgroundColor: "#171422",
+              titleColor: "#ffc857",
+              bodyColor: "#f3efe0",
+              borderColor: "#3b3252",
+              borderWidth: 1,
+              titleFont: { family: "'JetBrains Mono', monospace" },
+              bodyFont: { family: "'JetBrains Mono', monospace" }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: tickColor, maxTicksLimit: 8, font: { family: "'JetBrains Mono', monospace", size: 10 } },
+              grid: { color: "rgba(255,255,255,0.05)" }
+            },
+            y: {
+              min: 0,
+              max: 100,
+              ticks: { color: tickColor, callback: v => `${v}%`, font: { family: "'JetBrains Mono', monospace", size: 10 } },
+              grid: { color: "rgba(255,255,255,0.06)" }
+            }
+          }
+        }
+      });
+    }
+
+    async function selectCity(city, saveCookie = true) {
+      selectedCity = city;
+      if (saveCookie) {
+        setCookie(COOKIE_CITY, city.name, 30);
+        updateLocationBadge(`Saved: ${city.name}`);
+      }
+      renderRoster();
+
+      // Update Hero & Parchment Note Cards immediately
+      document.getElementById("heroCityTitle").textContent = city.name;
+      document.getElementById("heroCityMeta").textContent = `${city.district} · ${city.type} · ${city.elev}m`;
+      sceneState.cityType = city.type;
+
+      const moon = getMoonPhase();
+      document.getElementById("moonPhaseName").textContent = moon.name;
+      document.getElementById("moonEmoji").textContent = moon.emoji;
+      document.getElementById("moonIllum").textContent = `${moon.illum}%`;
+      sceneState.moonIllum = moon.illum;
+
+      const bInfo = BORTLE_INFO[city.bortle] || { label: "SITE", desc: "Local sky observation site." };
+      document.getElementById("bortleTitle").textContent = `Bortle Class ${city.bortle}`;
+      document.getElementById("bortleBadge").textContent = bInfo.label;
+      document.getElementById("bortleDesc").textContent = bInfo.desc;
+
+      const banner = document.getElementById("apiBanner");
+      try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,relative_humidity_2m,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,wind_speed_10m,visibility&hourly=cloud_cover,relative_humidity_2m&daily=sunrise,sunset&timezone=Asia%2FKolkata&forecast_days=2`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("API error");
+        const data = await res.json();
+        banner.classList.add("hidden");
+
+        const cur = data.current || {};
+        const cloud = Math.round(cur.cloud_cover ?? 20);
+        const cLow = Math.round(cur.cloud_cover_low ?? 0);
+        const cMid = Math.round(cur.cloud_cover_mid ?? 0);
+        const cHigh = Math.round(cur.cloud_cover_high ?? 0);
+        const hum = Math.round(cur.relative_humidity_2m ?? 55);
+        const temp = Math.round(cur.temperature_2m ?? 26);
+        const visKm = ((cur.visibility ?? 15000) / 1000).toFixed(1);
+        const wind = Math.round(cur.wind_speed_10m ?? 8);
+
+        sceneState.cloudPct = cloud;
+        const score = computeScore(cloud, hum, city.bortle, moon.illum);
+        document.getElementById("heroScoreValue").textContent = score;
+        document.getElementById("statCloud").textContent = `${cloud}%`;
+        document.getElementById("statCloudLayers").textContent = `L:${cLow} M:${cMid} H:${cHigh}`;
+        document.getElementById("statHumidity").textContent = `${hum}%`;
+        document.getElementById("statDewNote").textContent = hum > 78 ? "Dew risk" : hum > 60 ? "Moderate" : "Crisp air";
+        document.getElementById("statVisibility").textContent = `${visKm} km`;
+        document.getElementById("statTemp").textContent = `${temp}°C`;
+        document.getElementById("statWind").textContent = `${wind} km/h`;
+        document.getElementById("statTripod").textContent = wind > 18 ? "Breezy" : "Steady";
+
+        if (data.daily && data.daily.sunset?.[0] && data.daily.sunrise?.[0]) {
+          const sunset = new Date(data.daily.sunset[0]).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+          const sunrise = new Date(data.daily.sunrise[0]).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+          document.getElementById("astroSunTimes").textContent = `Sunset: ${sunset} · Sunrise: ${sunrise}`;
+          document.getElementById("astroWindowTitle").textContent = `After ${sunset}`;
+        }
+
+        const nowHour = new Date().getHours();
+        const times = (data.hourly?.time || []).slice(nowHour, nowHour + 24);
+        const clouds = (data.hourly?.cloud_cover || []).slice(nowHour, nowHour + 24);
+        const hums = (data.hourly?.relative_humidity_2m || []).slice(nowHour, nowHour + 24);
+        const labels = times.map(t => new Date(t).toLocaleTimeString("en-IN", { hour: "numeric", hour12: true }));
+        renderForecastChart(labels, clouds, hums);
+        document.getElementById("forecastUpdated").textContent = "Live · " + new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+      } catch (err) {
+        banner.classList.remove("hidden");
+        const fallbackCloud = 22, fallbackHum = 58;
+        sceneState.cloudPct = fallbackCloud;
+        document.getElementById("heroScoreValue").textContent = computeScore(fallbackCloud, fallbackHum, city.bortle, moon.illum);
+        document.getElementById("statCloud").textContent = `${fallbackCloud}%`;
+        document.getElementById("statCloudLayers").textContent = `L:10 M:8 H:4`;
+        document.getElementById("statHumidity").textContent = `${fallbackHum}%`;
+        document.getElementById("statDewNote").textContent = "Estimated";
+        document.getElementById("statVisibility").textContent = `14.0 km`;
+        document.getElementById("statTemp").textContent = `24°C`;
+        document.getElementById("statWind").textContent = `9 km/h`;
+        document.getElementById("statTripod").textContent = "Steady";
+        document.getElementById("astroSunTimes").textContent = `Sunset: 6:05 PM · Sunrise: 6:25 AM`;
+        document.getElementById("astroWindowTitle").textContent = `7:15 PM – 5:10 AM`;
+        const labels = Array.from({ length: 12 }, (_, i) => `${(i * 2) % 24}:00`);
+        renderForecastChart(labels, [18, 20, 22, 25, 21, 18, 15, 19, 24, 28, 22, 20], [55, 58, 60, 62, 61, 59, 57, 56, 54, 52, 55, 58]);
+        document.getElementById("forecastUpdated").textContent = "Estimated";
+      }
+    }
+
+    function parseEventStartTime(ev) {
+      const match = ev.peakTime.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+      let hours = 20, mins = 0;
+      if (match) {
+        hours = parseInt(match[1], 10);
+        mins = parseInt(match[2], 10);
+        const period = match[3].toUpperCase();
+        if (period === "PM" && hours !== 12) hours += 12;
+        if (period === "AM" && hours === 12) hours = 0;
+      }
+      const hh = String(hours).padStart(2, "0");
+      const mm = String(mins).padStart(2, "0");
+      return new Date(`${ev.date}T${hh}:${mm}:00+05:30`);
+    }
+
+    function formatCountdown(ms) {
+      if (ms <= 0) return "LIVE NOW";
+      const totalSec = Math.floor(ms / 1000);
+      const h = String(Math.floor(totalSec / 3600)).padStart(2, "0");
+      const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
+      const s = String(totalSec % 60).padStart(2, "0");
+      return `IN ${h}:${m}:${s}`;
+    }
+
+    function updateLiveCountdowns() {
+      const now = Date.now();
+      document.querySelectorAll("[data-countdown-ms]").forEach(el => {
+        const targetMs = Number(el.getAttribute("data-countdown-ms"));
+        const diff = targetMs - now;
+        if (diff <= 0) {
+          el.textContent = "LIVE NOW";
+        } else if (diff <= 86400000) {
+          el.textContent = formatCountdown(diff);
+        }
+      });
+    }
+
+    function renderEvents() {
+      const grid = document.getElementById("eventsGrid");
+      const filtered = UPCOMING_EVENTS.filter(ev => activeEventFilter === "ALL" || ev.category === activeEventFilter);
+      const tilts = ["tilt-left", "tilt-mid", "tilt-right"];
+      const nowMs = Date.now();
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+
+      grid.innerHTML = filtered.map((ev, i) => {
+        const startDate = parseEventStartTime(ev);
+        const targetMs = startDate.getTime();
+        const diffMs = targetMs - nowMs;
+        const isUnder24h = diffMs > 0 && diffMs <= 86400000;
+
+        let countdown = "PAST";
+        let liveAttr = "";
+        if (isUnder24h) {
+          countdown = formatCountdown(diffMs);
+          liveAttr = `data-countdown-ms="${targetMs}"`;
+        } else if (diffMs > 86400000) {
+          const targetDay = new Date(ev.date + "T00:00:00");
+          const days = Math.ceil((targetDay - today) / 86400000);
+          countdown = days > 1 ? `IN ${days} DAYS` : "TOMORROW";
+        }
+
+        const dateStr = startDate.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+        return `
+          <article class="parchment-note ${tilts[i % 3]} p-5 flex flex-col justify-between gap-3">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2 border-b border-dashed border-[#241d17]/30 pb-2">
+                <span class="font-pixel text-[8px] px-2 py-0.5 bg-[#241d17] text-[#f3efe0]">${ev.category}</span>
+                <span ${liveAttr} class="telemetry-num text-[11px] font-bold px-2 py-0.5 bg-[#f5b041] text-[#241d17]">${countdown}</span>
+              </div>
+              <h3 class="font-serif text-2xl leading-tight text-[#1a1410]">${ev.name}</h3>
+              <p class="telemetry-num text-xs text-[#6e5a44]">${dateStr} · ${ev.peakTime}</p>
+              <p class="font-vt text-lg leading-snug text-[#3d3124]">${ev.desc}</p>
+            </div>
+            <div class="pt-2 border-t border-dashed border-[#241d17]/25 flex items-center justify-between text-sm font-vt">
+              <span>Dir: <strong>${ev.direction}</strong></span>
+              <span class="font-pixel text-[8px] text-[#047857]">${ev.visibility}</span>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      clearInterval(countdownInterval);
+      if (grid.querySelector("[data-countdown-ms]")) {
+        countdownInterval = setInterval(updateLiveCountdowns, 1000);
+      }
+    }
+
+    function switchTab(tab) {
+      const obs = document.getElementById("viewObservatory");
+      const ev = document.getElementById("viewEvents");
+      const bObs = document.getElementById("tabBtnObservatory");
+      const bEv = document.getElementById("tabBtnEvents");
+      if (tab === "events") {
+        obs.classList.add("hidden"); ev.classList.remove("hidden");
+        bEv.className = "tab-btn pixel-btn text-[10px] px-3 py-2 bg-lantern-500 text-twilight-950 cursor-pointer";
+        bObs.className = "tab-btn pixel-btn btn-inactive text-[10px] px-3 py-2 cursor-pointer";
+        renderEvents();
+      } else {
+        ev.classList.add("hidden"); obs.classList.remove("hidden");
+        bObs.className = "tab-btn pixel-btn text-[10px] px-3 py-2 bg-lantern-500 text-twilight-950 cursor-pointer";
+        bEv.className = "tab-btn pixel-btn btn-inactive text-[10px] px-3 py-2 cursor-pointer";
+      }
+    }
+
+    function requestUserLocation() {
+      if (!("geolocation" in navigator)) { showToast("Geolocation not supported"); return; }
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          const nearest = findNearestCity(pos.coords.latitude, pos.coords.longitude);
+          selectCity(nearest, true);
+          updateLocationBadge(`Detected: ${nearest.name}`);
+          showToast(`Nearest observatory: ${nearest.name}`);
+        },
+        () => showToast("Location access denied; using default"),
+        { timeout: 8000 }
+      );
+    }
+
+    // =========================================================================
+    // 6. INIT
+    // =========================================================================
+    function init() {
+      document.documentElement.classList.add("dark");
+      initPixelScene();
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      document.querySelectorAll(".ev-filter-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeEventFilter = btn.dataset.evfilter;
+          document.querySelectorAll(".ev-filter-pill").forEach(b => b.className = "ev-filter-pill pixel-btn btn-inactive text-[9px] px-2.5 py-1.5 cursor-pointer");
+          btn.className = "ev-filter-pill pixel-btn text-[9px] px-2.5 py-1.5 bg-lantern-500 text-twilight-950 cursor-pointer";
+          renderEvents();
+        });
+      });
+
+      document.querySelectorAll(".filter-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeFilter = btn.dataset.filter;
+          document.querySelectorAll(".filter-pill").forEach(b => b.className = "filter-pill pixel-btn btn-inactive text-[8px] px-2 py-1 cursor-pointer");
+          btn.className = "filter-pill pixel-btn text-[8px] px-2 py-1 bg-lantern-500 text-twilight-950 cursor-pointer";
+          renderRoster();
+        });
+      });
+
+      document.getElementById("citySearch").addEventListener("input", e => {
+        searchQuery = e.target.value.trim().toLowerCase();
+        renderRoster();
+      });
+
+      document.getElementById("useLocationBtn").addEventListener("click", requestUserLocation);
+
+      document.getElementById("mobileRosterToggle").addEventListener("click", () => {
+        document.getElementById("sidebarBody").classList.toggle("hidden");
+      });
+
+      const savedCityName = getCookie(COOKIE_CITY);
+      const savedCity = savedCityName ? TN_LOCATIONS.find(c => c.name === savedCityName) : null;
+      if (savedCity) {
+        updateLocationBadge(`Saved: ${savedCity.name}`);
+        selectCity(savedCity, false);
+      } else {
+        selectCity(selectedCity, false);
+        requestUserLocation();
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>
