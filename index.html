@@ -27,19 +27,19 @@
             colors: {
               twilight: {
                 950: '#0d0b14',
-                900: '#100e17',
-                800: '#171422',
-                700: '#221d33',
-                600: '#312a47',
+                900: '#13111c',
+                800: '#1b1726',
+                700: '#241f33',
+                600: '#352e4a',
               },
               lantern: {
-                400: '#ffc857',
-                500: '#f5b041',
-                600: '#ff9f43',
+                400: '#f5b942',
+                500: '#f5b942',
+                600: '#e0a22d',
               },
               parchment: {
                 100: '#f3efe0',
-                200: '#e6ddc5',
+                200: '#e8e0d0',
                 300: '#d5c7a3',
                 ink: '#241d17',
               },
@@ -50,38 +50,21 @@
     }
   </script>
 
-  <!-- Chart.js CDN (Free, no key) -->
+  <!-- Chart.js CDN (Free, no API key) -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 
   <style>
     :root {
-      --bg-deep: #100e17;
-      --bg-panel: #171422;
-      --bg-card: #1d182b;
+      --bg-deep: #13111c;
+      --bg-panel: #1b1726;
+      --bg-card: #1b1726;
       --border-pixel: #3b3252;
       --border-subtle: #2d2540;
       --text-main: #f3efe0;
       --text-muted: rgba(213, 199, 163, 0.72);
-      --amber: #f5b041;
+      --amber: #f5b942;
       --shadow-hard: #07050b;
-      --input-bg: #0d0b14;
-      --chart-bg: rgba(13, 11, 20, 0.85);
-      --grid-line: rgba(255, 255, 255, 0.02);
-    }
-
-    html:not(.dark) {
-      --bg-deep: #f4ecda;
-      --bg-panel: #ece1c9;
-      --bg-card: #faf5e8;
-      --border-pixel: #3a2e22;
-      --border-subtle: #cbb994;
-      --text-main: #241d17;
-      --text-muted: #5c4b39;
-      --amber: #c97818;
-      --shadow-hard: #241d17;
-      --input-bg: #fffaf0;
-      --chart-bg: #fffaf0;
-      --grid-line: rgba(36, 29, 23, 0.045);
+      --grid-line: rgba(255, 255, 255, 0.025);
     }
 
     * { box-sizing: border-box; }
@@ -91,15 +74,15 @@
       color: var(--text-main);
       font-family: 'VT323', monospace;
       overflow-x: hidden;
-      transition: background-color 0.25s ease, color 0.25s ease;
       background-image:
-        radial-gradient(circle at 18% 12%, rgba(245, 176, 65, 0.08) 0%, transparent 38%),
-        radial-gradient(circle at 82% 88%, rgba(86, 207, 225, 0.06) 0%, transparent 40%),
+        radial-gradient(circle at 18% 12%, rgba(245, 185, 66, 0.07) 0%, transparent 38%),
+        radial-gradient(circle at 82% 88%, rgba(86, 207, 225, 0.05) 0%, transparent 40%),
         linear-gradient(var(--grid-line) 1px, transparent 1px),
         linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
       background-size: 100% 100%, 100% 100%, 24px 24px, 24px 24px;
     }
 
+    /* Subtle CRT scanline overlay */
     .scanlines {
       position: fixed;
       inset: 0;
@@ -114,7 +97,6 @@
       );
       opacity: 0.35;
     }
-    html:not(.dark) .scanlines { opacity: 0.08; }
 
     .pixel-box {
       background: var(--bg-card);
@@ -126,16 +108,22 @@
       font-family: 'Silkscreen', monospace;
       border: 2px solid #07050b;
       box-shadow: 3px 3px 0px #07050b;
-      transition: transform 0.1s steps(2), box-shadow 0.1s steps(2);
+      transition: transform 0.1s steps(2), box-shadow 0.1s steps(2), background-color 0.15s ease;
     }
     .pixel-btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0px #07050b; }
     .pixel-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0px #07050b; }
 
+    .btn-inactive {
+      background-color: #221d33;
+      color: #f3efe0;
+    }
+
+    /* Taped parchment vintage cards */
     .parchment-note {
-      background: #f3efe0;
+      background: #e8e0d0;
       color: #241d17;
       border: 2px solid #241d17;
-      box-shadow: 5px 5px 0px rgba(7, 5, 11, 0.45);
+      box-shadow: 5px 5px 0px rgba(7, 5, 11, 0.5);
       position: relative;
       transition: transform 0.2s ease;
     }
@@ -147,12 +135,12 @@
       transform: translateX(-50%) rotate(-1.5deg);
       width: 58px;
       height: 16px;
-      background: rgba(245, 176, 65, 0.55);
+      background: rgba(245, 185, 66, 0.6);
       border: 1px solid rgba(36, 29, 23, 0.25);
     }
-    .tilt-left { transform: rotate(-1.2deg); }
+    .tilt-left { transform: rotate(-1.1deg); }
     .tilt-mid { transform: rotate(0.4deg); }
-    .tilt-right { transform: rotate(1.1deg); }
+    .tilt-right { transform: rotate(1deg); }
     .parchment-note:hover { transform: rotate(0deg) translateY(-2px); }
 
     .telemetry-num {
@@ -167,56 +155,46 @@
       image-rendering: crisp-edges;
     }
 
+    /* Drawer & Backdrop smooth transitions */
+    #cityDrawer {
+      transform: translateX(-100%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #cityDrawer.open {
+      transform: translateX(0);
+    }
+
+    #drawerBackdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    #drawerBackdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
     .roster-item {
       border: 2px solid transparent;
       transition: background-color 0.15s ease, border-color 0.15s ease;
     }
     .roster-item:hover {
-      background: rgba(245, 176, 65, 0.1);
+      background: rgba(245, 185, 66, 0.1);
       border-color: var(--border-pixel);
     }
     .roster-item.active {
-      background: linear-gradient(90deg, rgba(245, 176, 65, 0.2) 0%, rgba(245, 176, 65, 0.04) 100%);
-      border-color: #f5b041;
-      box-shadow: inset 3px 0 0 #f5b041;
-    }
-
-    /* Light-mode surface overrides */
-    html:not(.dark) aside {
-      background-color: var(--bg-panel) !important;
-      border-color: var(--border-pixel) !important;
-    }
-    html:not(.dark) #citySearch {
-      background-color: var(--input-bg) !important;
-      color: var(--text-main) !important;
-      border-color: var(--border-pixel) !important;
-    }
-    html:not(.dark) .text-parchment-100 { color: #241d17 !important; }
-    html:not(.dark) .text-parchment-300\/70,
-    html:not(.dark) .text-parchment-300\/75,
-    html:not(.dark) .text-parchment-300\/60 { color: #5c4b39 !important; }
-    html:not(.dark) .bg-twilight-950\/80 { background-color: var(--chart-bg) !important; }
-    html:not(.dark) .bg-twilight-800\/90 { background-color: #efe5cf !important; }
-    html:not(.dark) #statCloud { color: #0e7490 !important; }
-    html:not(.dark) #statHumidity { color: #b45309 !important; }
-    html:not(.dark) #statVisibility { color: #047857 !important; }
-    html:not(.dark) #statWind { color: #be123c !important; }
-    html:not(.dark) #heroCityTitle,
-    html:not(.dark) #heroCityMeta,
-    html:not(.dark) #heroScoreValue,
-    html:not(.dark) #heroScoreLabel { color: #f3efe0 !important; }
-
-    /* Ensure inactive buttons stay legible in light & dark modes */
-    .btn-inactive {
-      background-color: #221d33;
-      color: #f3efe0;
-    }
-    html:not(.dark) .btn-inactive {
-      background-color: #dfd1b4;
-      color: #241d17;
+      background: linear-gradient(90deg, rgba(245, 185, 66, 0.22) 0%, rgba(245, 185, 66, 0.04) 100%);
+      border-color: #f5b942;
+      box-shadow: inset 3px 0 0 #f5b942;
     }
 
     #locationToast { transition: opacity 0.25s ease, transform 0.25s ease; }
+
+    /* Custom subtle scrollbar inside drawer */
+    #cityRoster::-webkit-scrollbar { width: 6px; }
+    #cityRoster::-webkit-scrollbar-track { background: #13111c; }
+    #cityRoster::-webkit-scrollbar-thumb { background: #3b3252; }
+    #cityRoster::-webkit-scrollbar-thumb:hover { background: #f5b942; }
   </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-lantern-500/30">
@@ -228,53 +206,74 @@
     <span id="locationToastText">Ready</span>
   </div>
 
-  <!-- Guildhall-Style Split Workspace -->
-  <div class="relative z-10 min-h-screen flex flex-col lg:flex-row">
+  <!-- Slide-out Drawer Backdrop -->
+  <div id="drawerBackdrop" class="fixed inset-0 bg-black/65 backdrop-blur-[2px] z-40" aria-hidden="true"></div>
 
-    <!-- LEFT SIDEBAR: OBSERVATORY ROSTER -->
-    <aside class="w-full lg:w-80 xl:w-96 shrink-0 bg-twilight-800 border-b-2 lg:border-b-0 lg:border-r-2 border-[#3b3252] flex flex-col lg:h-screen lg:sticky lg:top-0">
-      <div class="p-4 border-b-2 border-[#2d2540] flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 bg-lantern-500 border-2 border-[#07050b] flex items-center justify-center font-pixel text-xs text-twilight-950">★</div>
-          <div>
-            <h1 class="font-pixel text-xs text-parchment-100 leading-tight">TN DARK SKY</h1>
-          </div>
-        </div>
-        <button id="mobileRosterToggle" type="button" class="lg:hidden pixel-btn btn-inactive text-[9px] px-2.5 py-1.5 cursor-pointer">
-          CITIES
+  <!-- SLIDE-OUT CITIES DRAWER (Hidden by default on all screen sizes) -->
+  <aside
+    id="cityDrawer"
+    aria-label="Tamil Nadu Cities Menu"
+    class="fixed top-0 left-0 h-full w-80 sm:w-96 max-w-[88vw] bg-twilight-800 border-r-2 border-[#3b3252] shadow-[6px_0_0_rgba(7,5,11,0.75)] z-50 flex flex-col"
+  >
+    <!-- Drawer Header -->
+    <div class="p-4 border-b-2 border-[#2d2540] flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 bg-lantern-500 border-2 border-[#07050b] flex items-center justify-center font-pixel text-xs text-twilight-950">★</div>
+        <span class="font-pixel text-xs text-parchment-100 leading-tight">TN DARK SKY</span>
+      </div>
+      <button
+        id="closeDrawerBtn"
+        type="button"
+        aria-label="Close cities menu"
+        class="pixel-btn btn-inactive text-[10px] w-8 h-8 flex items-center justify-center cursor-pointer"
+      >
+        ✕
+      </button>
+    </div>
+
+    <!-- Search, Terrain Filters & Geolocation -->
+    <div class="p-3 space-y-2.5 border-b-2 border-[#2d2540]">
+      <input
+        id="citySearch"
+        type="text"
+        placeholder="Search Tamil Nadu city..."
+        class="w-full px-3 py-2 bg-twilight-950 border-2 border-[#3b3252] text-parchment-100 font-vt text-lg focus:outline-none focus:border-lantern-400"
+      />
+      <div class="flex flex-wrap gap-1.5">
+        <button type="button" data-filter="All" class="filter-pill pixel-btn text-[8px] px-2.5 py-1 bg-lantern-500 text-twilight-950 cursor-pointer">ALL</button>
+        <button type="button" data-filter="Hill Station" class="filter-pill pixel-btn btn-inactive text-[8px] px-2.5 py-1 cursor-pointer">HILLS</button>
+        <button type="button" data-filter="Coast" class="filter-pill pixel-btn btn-inactive text-[8px] px-2.5 py-1 cursor-pointer">COAST</button>
+        <button type="button" data-filter="Plains" class="filter-pill pixel-btn btn-inactive text-[8px] px-2.5 py-1 cursor-pointer">PLAINS</button>
+      </div>
+      <button id="useLocationBtn" type="button" class="w-full pixel-btn btn-inactive text-[9px] py-2 cursor-pointer">
+        ◎ USE MY LOCATION
+      </button>
+    </div>
+
+    <!-- Scrollable City Roster -->
+    <div id="cityRoster" class="flex-1 overflow-y-auto p-2.5 space-y-1"></div>
+  </aside>
+
+  <!-- FULL-WIDTH MAIN STAGE -->
+  <main class="relative z-10 min-h-screen w-full max-w-6xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+
+    <!-- TOP BAR: YELLOW HAMBURGER BUTTON + TABS + SAVED LOCATION -->
+    <header class="pixel-box px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <!-- Small Yellow Boxed Hamburger Menu Button (3 horizontal dark lines) -->
+        <button
+          id="openDrawerBtn"
+          type="button"
+          aria-label="Open cities menu"
+          aria-controls="cityDrawer"
+          aria-expanded="false"
+          class="pixel-btn bg-lantern-500 w-9 h-9 flex flex-col items-center justify-center gap-[4px] cursor-pointer shrink-0"
+        >
+          <span class="block w-4 h-[2px] bg-[#0d0b14]"></span>
+          <span class="block w-4 h-[2px] bg-[#0d0b14]"></span>
+          <span class="block w-4 h-[2px] bg-[#0d0b14]"></span>
         </button>
-      </div>
 
-      <div id="sidebarBody" class="flex-1 flex flex-col min-h-0">
-        <!-- Search & Geolocation -->
-        <div class="p-3 space-y-2.5 border-b-2 border-[#2d2540]">
-          <input
-            id="citySearch"
-            type="text"
-            placeholder="Search Tamil Nadu city..."
-            class="w-full px-3 py-2 bg-twilight-950 border-2 border-[#3b3252] text-parchment-100 font-vt text-lg focus:outline-none focus:border-lantern-400"
-          />
-          <div class="flex flex-wrap gap-1.5">
-            <button type="button" data-filter="All" class="filter-pill pixel-btn text-[8px] px-2 py-1 bg-lantern-500 text-twilight-950 cursor-pointer">ALL</button>
-            <button type="button" data-filter="Hill Station" class="filter-pill pixel-btn btn-inactive text-[8px] px-2 py-1 cursor-pointer">HILLS</button>
-            <button type="button" data-filter="Coast" class="filter-pill pixel-btn btn-inactive text-[8px] px-2 py-1 cursor-pointer">COAST</button>
-            <button type="button" data-filter="Plains" class="filter-pill pixel-btn btn-inactive text-[8px] px-2 py-1 cursor-pointer">PLAINS</button>
-          </div>
-          <button id="useLocationBtn" type="button" class="w-full pixel-btn btn-inactive text-[9px] py-1.5 cursor-pointer">
-            ◎ USE MY LOCATION
-          </button>
-        </div>
-
-        <!-- Scrollable City Roster -->
-        <div id="cityRoster" class="flex-1 overflow-y-auto p-2 space-y-1 max-h-64 lg:max-h-none"></div>
-      </div>
-    </aside>
-
-    <!-- RIGHT MAIN STAGE -->
-    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6 max-w-6xl mx-auto w-full">
-
-      <!-- TOP BAR: TABS + LOCATION + THEME SWITCHER -->
-      <header class="pixel-box px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
         <nav class="flex items-center gap-2" aria-label="Primary Navigation">
           <button id="tabBtnObservatory" type="button" data-tab="observatory" class="tab-btn pixel-btn text-[10px] px-3 py-2 bg-lantern-500 text-twilight-950 cursor-pointer">
             OBSERVATORY
@@ -283,150 +282,149 @@
             EVENTS
           </button>
         </nav>
-
-        <div class="flex flex-wrap items-center gap-2">
-          <span id="locationBadge" class="font-vt text-base sm:text-lg px-2.5 py-1 border-2 border-[#3b3252] bg-twilight-950/70 text-parchment-100 hidden sm:inline-flex items-center gap-1.5">
-            <span class="w-2 h-2 bg-emerald-400 inline-block"></span>
-            <span id="locationBadgeText">Default: Kodaikanal</span>
-          </span>
-        </div>
-      </header>
-
-      <!-- TAB 1: OBSERVATORY -->
-      <div id="viewObservatory" class="space-y-6">
-
-        <!-- API Fallback Notice -->
-        <div id="apiBanner" class="hidden pixel-box border-amber-500 px-4 py-2 text-lg flex items-center gap-3">
-          <span class="font-pixel text-[9px] px-2 py-0.5 bg-amber-500 text-twilight-950">OFFLINE</span>
-          <span>Live Open-Meteo API unavailable. Showing estimated clear-sky telemetry.</span>
-        </div>
-
-        <!-- 1. HERO PIXEL-ART CANVAS + TELEMETRY STRIP -->
-        <section class="pixel-box overflow-hidden">
-          <div class="relative w-full h-56 sm:h-64 bg-[#0c0918] overflow-hidden">
-            <canvas id="pixelHeroCanvas" width="320" height="120" class="w-full h-full object-cover block"></canvas>
-            <!-- Overlay Info -->
-            <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent flex items-end justify-between p-4 sm:p-6 gap-4">
-              <div>
-                <p id="heroCityMeta" class="font-pixel text-[9px] uppercase tracking-wider text-lantern-400">Dindigul · Hill Station · 2133m</p>
-                <h2 id="heroCityTitle" class="font-serif text-4xl sm:text-5xl text-parchment-100 leading-none mt-1">Kodaikanal</h2>
-              </div>
-              <div class="text-right shrink-0 bg-black/55 border-2 border-lantern-500 px-3 py-2">
-                <div id="heroScoreLabel" class="font-pixel text-[8px] text-lantern-400">SKY SCORE</div>
-                <div id="heroScoreValue" class="telemetry-num text-3xl sm:text-4xl text-parchment-100 leading-none mt-0.5">--</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Crisp Monospace Telemetry Strip -->
-          <div class="grid grid-cols-2 sm:grid-cols-4 divide-y-2 sm:divide-y-0 sm:divide-x-2 divide-[#2d2540] bg-twilight-800/90">
-            <div class="p-3.5 sm:px-5">
-              <div class="font-pixel text-[9px] text-parchment-300/70 uppercase">Cloud Cover</div>
-              <div class="flex items-baseline justify-between gap-2 mt-1.5">
-                <span id="statCloud" class="telemetry-num text-xl sm:text-2xl text-cyan-300">--%</span>
-                <span id="statCloudLayers" class="font-vt text-base text-parchment-300/70">L:-- M:-- H:--</span>
-              </div>
-            </div>
-            <div class="p-3.5 sm:px-5">
-              <div class="font-pixel text-[9px] text-parchment-300/70 uppercase">Humidity</div>
-              <div class="flex items-baseline justify-between gap-2 mt-1.5">
-                <span id="statHumidity" class="telemetry-num text-xl sm:text-2xl text-lantern-400">--%</span>
-                <span id="statDewNote" class="font-vt text-base text-parchment-300/70">Haze check</span>
-              </div>
-            </div>
-            <div class="p-3.5 sm:px-5">
-              <div class="font-pixel text-[9px] text-parchment-300/70 uppercase">Visibility</div>
-              <div class="flex items-baseline justify-between gap-2 mt-1.5">
-                <span id="statVisibility" class="telemetry-num text-xl sm:text-2xl text-emerald-300">-- km</span>
-                <span id="statTemp" class="font-vt text-base text-parchment-300/70">--°C</span>
-              </div>
-            </div>
-            <div class="p-3.5 sm:px-5">
-              <div class="font-pixel text-[9px] text-parchment-300/70 uppercase">Wind Speed</div>
-              <div class="flex items-baseline justify-between gap-2 mt-1.5">
-                <span id="statWind" class="telemetry-num text-xl sm:text-2xl text-rose-300">-- km/h</span>
-                <span id="statTripod" class="font-vt text-base text-parchment-300/70">Tripod</span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- 2. TAPED PARCHMENT NOTE CARDS -->
-        <section class="grid grid-cols-1 md:grid-cols-3 gap-5 pt-2 px-1">
-          <article class="parchment-note tilt-left p-5">
-            <div class="font-pixel text-[9px] text-[#6e5a44] uppercase border-b border-dashed border-[#241d17]/30 pb-1.5">01 · Moon Phase</div>
-            <div class="flex items-center justify-between mt-3">
-              <h3 id="moonPhaseName" class="font-serif text-2xl text-[#1a1410]">Waxing Gibbous</h3>
-              <span id="moonEmoji" class="text-3xl">🌔</span>
-            </div>
-            <p class="font-vt text-lg text-[#3d3124] mt-1">Illumination: <strong id="moonIllum" class="telemetry-num text-sm">--%</strong></p>
-          </article>
-
-          <article class="parchment-note tilt-mid p-5">
-            <div class="font-pixel text-[9px] text-[#6e5a44] uppercase border-b border-dashed border-[#241d17]/30 pb-1.5">02 · Dark-Sky Rating</div>
-            <div class="flex items-baseline justify-between mt-3">
-              <h3 id="bortleTitle" class="font-serif text-2xl text-[#1a1410]">Bortle Class 3</h3>
-              <span id="bortleBadge" class="font-pixel text-[9px] px-2 py-0.5 bg-[#241d17] text-[#ffc857]">RURAL</span>
-            </div>
-            <p id="bortleDesc" class="font-vt text-lg text-[#3d3124] mt-1">Milky Way shows clear structure overhead.</p>
-          </article>
-
-          <article class="parchment-note tilt-right p-5">
-            <div class="font-pixel text-[9px] text-[#6e5a44] uppercase border-b border-dashed border-[#241d17]/30 pb-1.5">03 · Astro Window</div>
-            <h3 id="astroWindowTitle" class="font-serif text-2xl text-[#1a1410] mt-3">7:15 PM – 5:20 AM</h3>
-            <p id="astroSunTimes" class="font-vt text-lg text-[#3d3124] mt-1">Sunset: -- · Sunrise: --</p>
-          </article>
-        </section>
-
-        <!-- 3. 24-HOUR FORECAST CHART -->
-        <section class="pixel-box p-4 sm:p-5 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="font-pixel text-[10px] text-lantern-400 uppercase">24-Hour Sky Forecast</h3>
-              <p class="font-vt text-lg text-parchment-300/70">Cloud cover (%) and relative humidity (%) via Open-Meteo</p>
-            </div>
-            <span id="forecastUpdated" class="telemetry-num text-xs text-parchment-300/70">Live</span>
-          </div>
-          <div class="relative w-full h-64 sm:h-72 bg-twilight-950/80 border-2 border-[#2d2540] p-2 sm:p-3">
-            <canvas id="retroForecastChart"></canvas>
-          </div>
-        </section>
       </div>
 
-      <!-- TAB 2: UPCOMING CELESTIAL EVENTS -->
-      <section id="viewEvents" class="hidden space-y-6">
-        <div class="pixel-box p-4 sm:p-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div>
-            <span class="font-pixel text-[9px] uppercase tracking-wider text-lantern-400">Tamil Nadu Sky Calendar</span>
-            <h2 class="font-serif text-3xl sm:text-5xl text-parchment-100 leading-none mt-1">
-              Upcoming Celestial <span class="italic text-lantern-400">Events</span>
-            </h2>
-            <p class="font-vt text-lg sm:text-xl text-parchment-300/75 mt-1">
-              Meteor showers, eclipses, planetary oppositions &amp; full moons (IST).
-            </p>
-          </div>
-          <div class="flex flex-wrap gap-1.5">
-            <button type="button" data-evfilter="ALL" class="ev-filter-pill pixel-btn text-[9px] px-2.5 py-1.5 bg-lantern-500 text-twilight-950 cursor-pointer">ALL</button>
-            <button type="button" data-evfilter="METEOR SHOWER" class="ev-filter-pill pixel-btn btn-inactive text-[9px] px-2.5 py-1.5 cursor-pointer">METEORS</button>
-            <button type="button" data-evfilter="ECLIPSE" class="ev-filter-pill pixel-btn btn-inactive text-[9px] px-2.5 py-1.5 cursor-pointer">ECLIPSES</button>
-            <button type="button" data-evfilter="PLANET" class="ev-filter-pill pixel-btn btn-inactive text-[9px] px-2.5 py-1.5 cursor-pointer">PLANETS</button>
-            <button type="button" data-evfilter="MOON" class="ev-filter-pill pixel-btn btn-inactive text-[9px] px-2.5 py-1.5 cursor-pointer">MOON</button>
+      <div class="flex items-center gap-2">
+        <span id="locationBadge" class="font-vt text-base sm:text-lg px-2.5 py-1 border-2 border-[#3b3252] bg-twilight-950/75 text-parchment-100 inline-flex items-center gap-1.5">
+          <span class="w-2 h-2 bg-emerald-400 inline-block"></span>
+          <span id="locationBadgeText">Saved: Kodaikanal</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- TAB 1: OBSERVATORY -->
+    <div id="viewObservatory" class="space-y-6">
+
+      <!-- API Fallback Notice -->
+      <div id="apiBanner" class="hidden pixel-box border-amber-500 px-4 py-2 text-lg flex items-center gap-3">
+        <span class="font-pixel text-[9px] px-2 py-0.5 bg-amber-500 text-twilight-950">OFFLINE</span>
+        <span>Live Open-Meteo API unavailable. Showing estimated clear-sky telemetry.</span>
+      </div>
+
+      <!-- 1. HERO PIXEL-ART CANVAS + TELEMETRY STRIP -->
+      <section class="pixel-box overflow-hidden">
+        <div class="relative w-full h-56 sm:h-72 bg-[#0c0918] overflow-hidden">
+          <canvas id="pixelHeroCanvas" width="320" height="120" class="w-full h-full object-cover block"></canvas>
+          <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent flex items-end justify-between p-4 sm:p-6 gap-4">
+            <div>
+              <p id="heroCityMeta" class="font-pixel text-[9px] uppercase tracking-wider text-lantern-400">Dindigul · Hill Station · 2133m</p>
+              <h1 id="heroCityTitle" class="font-serif text-4xl sm:text-5xl text-parchment-100 leading-none mt-1">Kodaikanal</h1>
+            </div>
+            <div class="text-right shrink-0 bg-black/60 border-2 border-lantern-500 px-3 py-2">
+              <div id="heroScoreLabel" class="font-pixel text-[8px] text-lantern-400">SKY SCORE</div>
+              <div id="heroScoreValue" class="telemetry-num text-3xl sm:text-4xl text-parchment-100 leading-none mt-0.5">--</div>
+            </div>
           </div>
         </div>
-        <div id="eventsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 px-1"></div>
+
+        <!-- Crisp Monospace Telemetry Strip -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 divide-y-2 sm:divide-y-0 sm:divide-x-2 divide-[#2d2540] bg-twilight-800/95">
+          <div class="p-3.5 sm:px-5">
+            <div class="font-pixel text-[9px] text-parchment-300/70 uppercase">Cloud Cover</div>
+            <div class="flex items-baseline justify-between gap-2 mt-1.5">
+              <span id="statCloud" class="telemetry-num text-xl sm:text-2xl text-cyan-300">--%</span>
+              <span id="statCloudLayers" class="font-vt text-base text-parchment-300/70">L:-- M:-- H:--</span>
+            </div>
+          </div>
+          <div class="p-3.5 sm:px-5">
+            <div class="font-pixel text-[9px] text-parchment-300/70 uppercase">Humidity</div>
+            <div class="flex items-baseline justify-between gap-2 mt-1.5">
+              <span id="statHumidity" class="telemetry-num text-xl sm:text-2xl text-lantern-400">--%</span>
+              <span id="statDewNote" class="font-vt text-base text-parchment-300/70">Haze check</span>
+            </div>
+          </div>
+          <div class="p-3.5 sm:px-5">
+            <div class="font-pixel text-[9px] text-parchment-300/70 uppercase">Visibility</div>
+            <div class="flex items-baseline justify-between gap-2 mt-1.5">
+              <span id="statVisibility" class="telemetry-num text-xl sm:text-2xl text-emerald-300">-- km</span>
+              <span id="statTemp" class="font-vt text-base text-parchment-300/70">--°C</span>
+            </div>
+          </div>
+          <div class="p-3.5 sm:px-5">
+            <div class="font-pixel text-[9px] text-parchment-300/70 uppercase">Wind Speed</div>
+            <div class="flex items-baseline justify-between gap-2 mt-1.5">
+              <span id="statWind" class="telemetry-num text-xl sm:text-2xl text-rose-300">-- km/h</span>
+              <span id="statTripod" class="font-vt text-base text-parchment-300/70">Tripod</span>
+            </div>
+          </div>
+        </div>
       </section>
 
-      <!-- Clean Footer -->
-      <footer class="flex flex-col sm:flex-row items-center justify-between gap-2 pt-3 pb-6 text-base text-parchment-300/60 border-t-2 border-[#2d2540]">
-        <span>TN Dark Sky Observatory</span>
-        <span>Data: <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" class="text-lantern-400 underline">Open-Meteo</a></span>
-      </footer>
-    </main>
-  </div>
+      <!-- 2. TAPED PARCHMENT NOTE CARDS -->
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-5 pt-2 px-1">
+        <article class="parchment-note tilt-left p-5">
+          <div class="font-pixel text-[9px] text-[#6e5a44] uppercase border-b border-dashed border-[#241d17]/30 pb-1.5">01 · Moon Phase</div>
+          <div class="flex items-center justify-between mt-3">
+            <h3 id="moonPhaseName" class="font-serif text-2xl text-[#1a1410]">Full Moon</h3>
+            <span id="moonEmoji" class="text-3xl">🌕</span>
+          </div>
+          <p class="font-vt text-lg text-[#3d3124] mt-1">Illumination: <strong id="moonIllum" class="telemetry-num text-sm">--%</strong></p>
+        </article>
+
+        <article class="parchment-note tilt-mid p-5">
+          <div class="font-pixel text-[9px] text-[#6e5a44] uppercase border-b border-dashed border-[#241d17]/30 pb-1.5">02 · Dark-Sky Rating</div>
+          <div class="flex items-baseline justify-between mt-3">
+            <h3 id="bortleTitle" class="font-serif text-2xl text-[#1a1410]">Bortle Class 3</h3>
+            <span id="bortleBadge" class="font-pixel text-[9px] px-2 py-0.5 bg-[#241d17] text-[#f5b942]">RURAL</span>
+          </div>
+          <p id="bortleDesc" class="font-vt text-lg text-[#3d3124] mt-1">Milky Way shows clear structure overhead.</p>
+        </article>
+
+        <article class="parchment-note tilt-right p-5">
+          <div class="font-pixel text-[9px] text-[#6e5a44] uppercase border-b border-dashed border-[#241d17]/30 pb-1.5">03 · Astro Window</div>
+          <h3 id="astroWindowTitle" class="font-serif text-2xl text-[#1a1410] mt-3">After 5:55 PM</h3>
+          <p id="astroSunTimes" class="font-vt text-lg text-[#3d3124] mt-1">Sunset: -- · Sunrise: --</p>
+        </article>
+      </section>
+
+      <!-- 3. 24-HOUR FORECAST CHART -->
+      <section class="pixel-box p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-pixel text-[10px] text-lantern-400 uppercase">24-Hour Sky Forecast</h3>
+            <p class="font-vt text-lg text-parchment-300/70">Cloud cover (%) and relative humidity (%) via Open-Meteo</p>
+          </div>
+          <span id="forecastUpdated" class="telemetry-num text-xs text-parchment-300/70">Live</span>
+        </div>
+        <div class="relative w-full h-64 sm:h-72 bg-twilight-950/85 border-2 border-[#2d2540] p-2 sm:p-3">
+          <canvas id="retroForecastChart"></canvas>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 2: UPCOMING CELESTIAL EVENTS -->
+    <section id="viewEvents" class="hidden space-y-6">
+      <div class="pixel-box p-4 sm:p-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <span class="font-pixel text-[9px] uppercase tracking-wider text-lantern-400">Tamil Nadu Sky Calendar</span>
+          <h2 class="font-serif text-3xl sm:text-5xl text-parchment-100 leading-none mt-1">
+            Upcoming Celestial <span class="italic text-lantern-400">Events</span>
+          </h2>
+          <p class="font-vt text-lg sm:text-xl text-parchment-300/75 mt-1">
+            Meteor showers, eclipses, planetary oppositions &amp; full moons (IST).
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-evfilter="ALL" class="ev-filter-pill pixel-btn text-[9px] px-2.5 py-1.5 bg-lantern-500 text-twilight-950 cursor-pointer">ALL</button>
+          <button type="button" data-evfilter="METEOR SHOWER" class="ev-filter-pill pixel-btn btn-inactive text-[9px] px-2.5 py-1.5 cursor-pointer">METEORS</button>
+          <button type="button" data-evfilter="ECLIPSE" class="ev-filter-pill pixel-btn btn-inactive text-[9px] px-2.5 py-1.5 cursor-pointer">ECLIPSES</button>
+          <button type="button" data-evfilter="PLANET" class="ev-filter-pill pixel-btn btn-inactive text-[9px] px-2.5 py-1.5 cursor-pointer">PLANETS</button>
+          <button type="button" data-evfilter="MOON" class="ev-filter-pill pixel-btn btn-inactive text-[9px] px-2.5 py-1.5 cursor-pointer">MOON</button>
+        </div>
+      </div>
+      <div id="eventsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 px-1"></div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="flex flex-col sm:flex-row items-center justify-between gap-2 pt-3 pb-6 text-base text-parchment-300/60 border-t-2 border-[#2d2540]">
+      <span>TN Dark Sky</span>
+      <span>Data: <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" class="text-lantern-400 underline">Open-Meteo</a></span>
+    </footer>
+  </main>
 
   <script>
     // =========================================================================
-    // 1. TAMIL NADU LOCATIONS
+    // 1. TAMIL NADU LOCATIONS (25 cities, hill stations & coastal sites)
     // =========================================================================
     const TN_LOCATIONS = [
       { name: "Kodaikanal", district: "Dindigul", type: "Hill Station", lat: 10.2381, lon: 77.4892, elev: 2133, bortle: 3 },
@@ -481,7 +479,7 @@
     ];
 
     // =========================================================================
-    // 2. STATE, COOKIES & GEOLOCATION
+    // 2. STATE, DRAWER CONTROLS, COOKIES & GEOLOCATION
     // =========================================================================
     const COOKIE_CITY = "tn_dark_sky_city";
 
@@ -492,6 +490,24 @@
     let forecastChart = null;
     let countdownInterval = null;
     let sceneState = { cloudPct: 20, moonIllum: 50, cityType: "Hill Station" };
+
+    function openDrawer() {
+      document.getElementById("cityDrawer").classList.add("open");
+      document.getElementById("drawerBackdrop").classList.add("open");
+      document.getElementById("openDrawerBtn").setAttribute("aria-expanded", "true");
+    }
+
+    function closeDrawer() {
+      document.getElementById("cityDrawer").classList.remove("open");
+      document.getElementById("drawerBackdrop").classList.remove("open");
+      document.getElementById("openDrawerBtn").setAttribute("aria-expanded", "false");
+    }
+
+    function toggleDrawer() {
+      const isOpen = document.getElementById("cityDrawer").classList.contains("open");
+      if (isOpen) closeDrawer();
+      else openDrawer();
+    }
 
     function setCookie(name, value, days = 30) {
       const expires = new Date(Date.now() + days * 86400000).toUTCString();
@@ -527,9 +543,8 @@
     }
 
     function updateLocationBadge(label) {
-      const badge = document.getElementById("locationBadge");
       const text = document.getElementById("locationBadgeText");
-      if (badge && text) { text.textContent = label; badge.classList.remove("hidden"); }
+      if (text) text.textContent = label;
     }
 
     // =========================================================================
@@ -562,7 +577,7 @@
     }
 
     // =========================================================================
-    // 4. ANIMATED PIXEL-ART HERO CANVAS
+    // 4. ANIMATED PIXEL-ART HERO CANVAS (Clean mountain ridge, no floating box)
     // =========================================================================
     const stars = Array.from({ length: 42 }, () => ({
       x: Math.floor(Math.random() * 320),
@@ -579,10 +594,7 @@
 
       function draw(t) {
         const W = canvas.width, H = canvas.height;
-        const isLight = !document.documentElement.classList.contains("dark");
-        const bands = isLight
-          ? ["#1b2845", "#273a63", "#364f82", "#476094", "#5c709c"]
-          : ["#0a0714", "#110d24", "#191233", "#241942", "#31214d"];
+        const bands = ["#0a0714", "#110d24", "#191233", "#241942", "#31214d"];
         bands.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, i * 20, W, 21); });
 
         // Twinkling Stars
@@ -612,7 +624,7 @@
           ctx.fillRect(cx + 6, cy - 4, 20, 4);
         }
 
-        // Foreground silhouette
+        // Clean Foreground Silhouette
         ctx.fillStyle = "#0e0a16";
         ctx.fillRect(0, 92, W, 30);
         if (sceneState.cityType === "Hill Station") {
@@ -623,18 +635,16 @@
         } else if (sceneState.cityType === "Coast") {
           ctx.fillStyle = "#15253d";
           ctx.fillRect(0, 96, W, 24);
-          // Lighthouse
           ctx.fillStyle = "#2b2438";
           ctx.fillRect(92, 52, 10, 40);
-          ctx.fillStyle = "#ffc857";
+          ctx.fillStyle = "#f5b942";
           ctx.fillRect(94, 54, 6, 5);
         } else {
-          // Temple gopuram silhouette
           ctx.fillStyle = "#181124";
           ctx.fillRect(96, 60, 26, 32);
           ctx.fillRect(100, 50, 18, 10);
           ctx.fillRect(104, 42, 10, 8);
-          ctx.fillStyle = "#f5b041";
+          ctx.fillStyle = "#f5b942";
           ctx.fillRect(108, 78, 3, 6);
         }
 
@@ -644,7 +654,7 @@
     }
 
     // =========================================================================
-    // 5. ROSTER, EVENTS & LIVE OPEN-METEO FETCH
+    // 5. ROSTER, CHART, EVENTS & LIVE OPEN-METEO FETCH
     // =========================================================================
     function renderRoster() {
       const container = document.getElementById("cityRoster");
@@ -663,7 +673,7 @@
               <div class="font-pixel text-[10px] text-parchment-100 truncate">${icon} ${c.name}</div>
               <div class="font-vt text-base text-parchment-300/70 leading-none mt-0.5">${c.district} · ${c.type}</div>
             </div>
-            <span class="font-pixel text-[8px] px-1.5 py-0.5 bg-twilight-950/70 text-lantern-400 border border-[#3b3252] shrink-0">B${c.bortle}</span>
+            <span class="font-pixel text-[8px] px-1.5 py-0.5 bg-twilight-950/75 text-lantern-400 border border-[#3b3252] shrink-0">B${c.bortle}</span>
           </button>
         `;
       }).join("") || `<p class="p-4 text-center font-vt text-lg text-parchment-300/70">No cities matched.</p>`;
@@ -671,15 +681,17 @@
       container.querySelectorAll("button[data-city]").forEach(btn => {
         btn.addEventListener("click", () => {
           const found = TN_LOCATIONS.find(c => c.name === btn.dataset.city);
-          if (found) selectCity(found, true);
+          if (found) {
+            selectCity(found, true);
+            closeDrawer();
+          }
         });
       });
     }
 
     function renderForecastChart(labels, clouds, humidities) {
       const ctx = document.getElementById("retroForecastChart").getContext("2d");
-      const isDark = document.documentElement.classList.contains("dark");
-      const tickColor = isDark ? "#d5c7a3" : "#3a2e22";
+      const tickColor = "#d5c7a3";
       if (forecastChart) forecastChart.destroy();
       forecastChart = new Chart(ctx, {
         type: "line",
@@ -699,8 +711,8 @@
             {
               label: "Humidity (%)",
               data: humidities,
-              borderColor: "#f5b041",
-              backgroundColor: "rgba(245, 176, 65, 0.08)",
+              borderColor: "#f5b942",
+              backgroundColor: "rgba(245, 185, 66, 0.08)",
               borderWidth: 2,
               borderDash: [4, 4],
               pointRadius: 2,
@@ -718,8 +730,8 @@
               labels: { color: tickColor, font: { family: "'JetBrains Mono', monospace", size: 11 } }
             },
             tooltip: {
-              backgroundColor: "#171422",
-              titleColor: "#ffc857",
+              backgroundColor: "#1b1726",
+              titleColor: "#f5b942",
               bodyColor: "#f3efe0",
               borderColor: "#3b3252",
               borderWidth: 1,
@@ -751,7 +763,6 @@
       }
       renderRoster();
 
-      // Update Hero & Parchment Note Cards immediately
       document.getElementById("heroCityTitle").textContent = city.name;
       document.getElementById("heroCityMeta").textContent = `${city.district} · ${city.type} · ${city.elev}m`;
       sceneState.cityType = city.type;
@@ -899,7 +910,7 @@
             <div class="space-y-2">
               <div class="flex items-center justify-between gap-2 border-b border-dashed border-[#241d17]/30 pb-2">
                 <span class="font-pixel text-[8px] px-2 py-0.5 bg-[#241d17] text-[#f3efe0]">${ev.category}</span>
-                <span ${liveAttr} class="telemetry-num text-[11px] font-bold px-2 py-0.5 bg-[#f5b041] text-[#241d17]">${countdown}</span>
+                <span ${liveAttr} class="telemetry-num text-[11px] font-bold px-2 py-0.5 bg-[#f5b942] text-[#241d17]">${countdown}</span>
               </div>
               <h3 class="font-serif text-2xl leading-tight text-[#1a1410]">${ev.name}</h3>
               <p class="telemetry-num text-xs text-[#6e5a44]">${dateStr} · ${ev.peakTime}</p>
@@ -944,6 +955,7 @@
           selectCity(nearest, true);
           updateLocationBadge(`Detected: ${nearest.name}`);
           showToast(`Nearest observatory: ${nearest.name}`);
+          closeDrawer();
         },
         () => showToast("Location access denied; using default"),
         { timeout: 8000 }
@@ -954,8 +966,15 @@
     // 6. INIT
     // =========================================================================
     function init() {
-      document.documentElement.classList.add("dark");
       initPixelScene();
+
+      // Slide-out drawer bindings
+      document.getElementById("openDrawerBtn").addEventListener("click", toggleDrawer);
+      document.getElementById("closeDrawerBtn").addEventListener("click", closeDrawer);
+      document.getElementById("drawerBackdrop").addEventListener("click", closeDrawer);
+      document.addEventListener("keydown", e => {
+        if (e.key === "Escape") closeDrawer();
+      });
 
       document.querySelectorAll(".tab-btn").forEach(btn => {
         btn.addEventListener("click", () => switchTab(btn.dataset.tab));
@@ -973,8 +992,8 @@
       document.querySelectorAll(".filter-pill").forEach(btn => {
         btn.addEventListener("click", () => {
           activeFilter = btn.dataset.filter;
-          document.querySelectorAll(".filter-pill").forEach(b => b.className = "filter-pill pixel-btn btn-inactive text-[8px] px-2 py-1 cursor-pointer");
-          btn.className = "filter-pill pixel-btn text-[8px] px-2 py-1 bg-lantern-500 text-twilight-950 cursor-pointer";
+          document.querySelectorAll(".filter-pill").forEach(b => b.className = "filter-pill pixel-btn btn-inactive text-[8px] px-2.5 py-1 cursor-pointer");
+          btn.className = "filter-pill pixel-btn text-[8px] px-2.5 py-1 bg-lantern-500 text-twilight-950 cursor-pointer";
           renderRoster();
         });
       });
@@ -985,10 +1004,6 @@
       });
 
       document.getElementById("useLocationBtn").addEventListener("click", requestUserLocation);
-
-      document.getElementById("mobileRosterToggle").addEventListener("click", () => {
-        document.getElementById("sidebarBody").classList.toggle("hidden");
-      });
 
       const savedCityName = getCookie(COOKIE_CITY);
       const savedCity = savedCityName ? TN_LOCATIONS.find(c => c.name === savedCityName) : null;
